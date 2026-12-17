@@ -245,11 +245,11 @@ function monthIndex(m: string | undefined): number {
   return ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'].indexOf(m.slice(0, 3).toLowerCase());
 }
 
-/** Rough years of work experience from date ranges outside the education section. */
+/** Rough years of work experience from date ranges outside education, credentials and publications. */
 export function estimateYears(lines: ResumeLine[], now = new Date()): number {
   let months = 0;
   const text = lines
-    .filter((l) => l.section !== 'education' && l.section !== 'certifications')
+    .filter((l) => l.section !== 'education' && l.section !== 'certifications' && l.section !== 'publications')
     .map((l) => l.text)
     .join('\n');
   for (const m of text.matchAll(RANGE_RE)) {

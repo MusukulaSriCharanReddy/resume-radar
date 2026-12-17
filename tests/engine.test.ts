@@ -73,6 +73,26 @@ describe('resume parsing', () => {
     const { sections } = parseResume(SAMPLE_RESUME);
     expect(sections).toEqual(['education', 'experience', 'projects', 'skills']);
   });
+  it.each(['Licenses & Certifications', 'Certifications and Licences', 'Professional Certifications'])(
+    'recognises the standalone heading %s',
+    (heading) => {
+      const { sections, lines } = parseResume(`${heading}:\nCertification for Cloud Testing`);
+      expect(sections).toEqual(['certifications']);
+      expect(lines).toEqual([{ text: 'Certification for Cloud Testing', section: 'certifications', bullet: false }]);
+    },
+  );
+  it.each(['Publications', 'Selected Publications', 'Research', 'Research and Publications'])(
+    'separates %s entries from work experience',
+    (heading) => {
+      const { sections, lines } = parseResume(
+        `Experience\nEngineer, Jan 2023 - Jan 2025\n${heading}:\nResearch methods paper, 2017 - 2021\nPublications overview`,
+      );
+      expect(sections).toEqual(['experience', 'publications']);
+      expect(lines[1].section).toBe('publications');
+      expect(lines[2].text).toBe('Publications overview');
+      expect(estimateYears(lines, NOW)).toBe(2);
+    },
+  );
   it('glues wrapped PDF lines back onto their bullet', () => {
     const { lines } = parseResume('Experience\n- Built a thing that\nsaved 10 hours a week');
     expect(lines[0].text).toBe('Built a thing that saved 10 hours a week');
