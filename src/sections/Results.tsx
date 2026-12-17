@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import type { AnalysisResult, Suggestion } from '../engine';
+import type { AnalysisResult, RealityCheckResult, Suggestion } from '../engine';
 import { RadarChart, ScoreDial } from '../components/ScoreViz';
 import { StackingCards } from '../components/StackingCards';
 import { useCursorLabel } from '../components/LabelCursor';
@@ -8,19 +8,29 @@ import { toMarkdown } from '../lib/report';
 
 const SEV_LABEL = { high: 'Fix first', medium: 'Worth fixing', low: 'Polish' } as const;
 
-export function Results({ result, jobTitle, onReset }: { result: AnalysisResult; jobTitle?: string; onReset: () => void }) {
+export function Results({
+  result,
+  reality,
+  jobTitle,
+  onReset,
+}: {
+  result: AnalysisResult;
+  reality?: RealityCheckResult | null;
+  jobTitle?: string;
+  onReset: () => void;
+}) {
   const [copied, setCopied] = useState(false);
   const cursor = useCursorLabel();
   const matched = result.skills.filter((s) => s.resumeCount > 0);
   const missing = result.skills.filter((s) => s.resumeCount === 0);
 
   const copy = async () => {
-    await navigator.clipboard.writeText(toMarkdown(result, jobTitle));
+    await navigator.clipboard.writeText(toMarkdown(result, jobTitle, reality));
     setCopied(true);
     setTimeout(() => setCopied(false), 1800);
   };
   const download = () => {
-    const blob = new Blob([toMarkdown(result, jobTitle)], { type: 'text/markdown' });
+    const blob = new Blob([toMarkdown(result, jobTitle, reality)], { type: 'text/markdown' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'resume-radar-report.md';

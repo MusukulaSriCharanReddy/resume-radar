@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { motion } from 'framer-motion';
-import { analyze, type AnalysisResult } from './engine';
+import { analyze, realityCheck, type AnalysisResult, type RealityCheckResult } from './engine';
 import { PillNav } from './components/PillNav';
 import { HalftoneShader } from './components/HalftoneShader';
 import { DotMatrixTicker } from './components/DotMatrixTicker';
@@ -10,6 +10,7 @@ import { ReactiveGrid } from './components/ReactiveGrid';
 import { useCursorLabel } from './components/LabelCursor';
 import { Analyzer } from './sections/Analyzer';
 import { Results } from './sections/Results';
+import { RealityCheck } from './sections/RealityCheck';
 import { FAQ, STATIONS, TICKER } from './data/copy';
 
 export const REPO_URL = 'https://github.com/MusukulaSriCharanReddy/resume-radar';
@@ -30,11 +31,16 @@ function Logo() {
 
 export default function App() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  const [reality, setReality] = useState<RealityCheckResult | null>(null);
+  const [inputs, setInputs] = useState({ resume: '', jd: '' });
   const [jobTitle, setJobTitle] = useState<string>();
   const cursor = useCursorLabel();
 
   const run = useCallback((resume: string, jd: string, title?: string) => {
-    setResult(analyze(resume, jd));
+    const a = analyze(resume, jd);
+    setResult(a);
+    setReality(realityCheck(resume, jd, a.score));
+    setInputs({ resume, jd });
     setJobTitle(title);
     requestAnimationFrame(() => document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }));
   }, []);
@@ -45,6 +51,7 @@ export default function App() {
         logo={<Logo />}
         items={[
           { label: 'Scan', href: '#analyze' },
+          { label: 'Reality check', href: '#reality' },
           { label: 'How it works', href: '#how' },
           { label: 'FAQ', href: '#faq' },
           { label: 'Contribute', href: '#contribute' },
@@ -57,7 +64,7 @@ export default function App() {
           <HalftoneShader className="hero-shader" />
           <div className="hero-inner">
             <motion.span className="eyebrow" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-              Free · Open source · Private by design
+              For students and new grads · Free · Open source
             </motion.span>
             <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.08, duration: 0.7, ease: [0.16, 1, 0.3, 1] }}>
               See your resume the way
@@ -65,8 +72,9 @@ export default function App() {
               <span className="hl">the job post does.</span>
             </motion.h1>
             <motion.p className="lede" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.16, duration: 0.7 }}>
-              Resume Radar scores your resume against any job description, shows which skills and keywords are missing, and gives
-              you a ranked list of fixes. It all runs in your browser, so your resume never leaves your device.
+              Resume Radar scores your resume against any job post, shows what is missing, and gives you ranked fixes. Then it gives you a
+              reality check: the skills your field will need over the next few years, backed by real job-market research. Your resume never
+              leaves your device.
             </motion.p>
             <motion.div className="hero-ctas" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.24 }}>
               <a className="btn-primary" href="#analyze" {...cursor('start')}>
@@ -88,7 +96,7 @@ export default function App() {
             </div>
             <div>
               <b>6</b>
-              <span>scoring signals</span>
+              <span>cited research sources</span>
             </div>
           </div>
         </section>
@@ -97,13 +105,32 @@ export default function App() {
 
         <Analyzer onAnalyze={run} />
 
-        {result && <Results result={result} jobTitle={jobTitle} onReset={() => document.getElementById('analyze')?.scrollIntoView({ behavior: 'smooth' })} />}
+        {result && <Results result={result} reality={reality} jobTitle={jobTitle} onReset={() => document.getElementById('analyze')?.scrollIntoView({ behavior: 'smooth' })} />}
+
+        {result && reality ? (
+          <RealityCheck analysis={result} reality={reality} resume={inputs.resume} jd={inputs.jd} />
+        ) : (
+          <section className="reality reality-teaser" id="reality">
+            <div className="section-head">
+              <span className="eyebrow">03 · Reality check</span>
+              <h2>
+                Matching today is half of it.
+                <br />
+                <em>Are you ready for what’s next?</em>
+              </h2>
+              <p className="muted">
+                Run a scan and Radar also checks your resume against the skills that WEF, BLS, NACE, LinkedIn and Stack Overflow research say
+                are rising as AI changes work, with free resources to start learning each one.
+              </p>
+            </div>
+          </section>
+        )}
 
         <section className="how" id="how">
           <div className="section-head">
-            <span className="eyebrow">03 · The line</span>
+            <span className="eyebrow">04 · The line</span>
             <h2>
-              Five stops from upload
+              Six stops from upload
               <br />
               <em>to a better resume.</em>
             </h2>
@@ -116,7 +143,7 @@ export default function App() {
 
         <section className="faq" id="faq">
           <div className="section-head">
-            <span className="eyebrow">04 · Ask</span>
+            <span className="eyebrow">05 · Ask</span>
             <h2>
               Questions people
               <br />
@@ -129,7 +156,7 @@ export default function App() {
         <section className="contribute" id="contribute">
           <ReactiveGrid className="contribute-grid" />
           <div className="contribute-inner">
-            <span className="eyebrow">05 · Build it with us</span>
+            <span className="eyebrow">06 · Build it with us</span>
             <h2>
               Open source,
               <br />

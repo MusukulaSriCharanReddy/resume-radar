@@ -59,6 +59,15 @@ export interface AnalysisResult {
   bullets: BulletReview[];
   sections: SectionKey[];
   suggestions: Suggestion[];
+  student: {
+    isStudent: boolean;
+    signals: string[];
+    hasInternship: boolean;
+    hasProjectLinks: boolean;
+    hasCoursework: boolean;
+    hasGpa: boolean;
+    hasActivities: boolean;
+  };
   stats: {
     resumeWords: number;
     jdWords: number;

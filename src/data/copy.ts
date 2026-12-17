@@ -9,6 +9,8 @@ export const TICKER = [
   'Bullet rewrites',
   'Open source / MIT',
   'Works with PDF + DOCX',
+  'Future skills reality check',
+  'Built for students',
 ];
 
 export const STATIONS: Station[] = [
@@ -34,6 +36,11 @@ export const STATIONS: Station[] = [
   },
   {
     code: 'R5',
+    name: 'Look ahead',
+    body: 'The Reality Check finds your field, then compares your resume with the skills that WEF, BLS, NACE, LinkedIn and Stack Overflow research say are rising. Every number links to its source.',
+  },
+  {
+    code: 'R6',
     name: 'Fix',
     body: 'Every gap becomes a concrete fix, ranked by how much it matters, with rewrites for weak bullets you can copy and finish.',
   },
@@ -50,7 +57,15 @@ export const FAQ: ChatQA[] = [
   },
   {
     q: 'Does it use AI?',
-    a: 'Not today. The engine is plain, readable rules, so it is fast, free, works offline and you can see exactly why you got your score. Contributors are welcome to propose optional AI features.',
+    a: 'The score and the Reality Check are plain, readable rules, so they are free, instant and work offline. There is also an optional AI reality check: it only runs if you paste your own API key and tick the consent box, and your text goes straight from your browser to the API.',
+  },
+  {
+    q: 'Where does the future-skills data come from?',
+    a: 'From public research: the World Economic Forum Future of Jobs Report 2025, U.S. Bureau of Labor Statistics projections, NACE Job Outlook 2026, LinkedIn Skills on the Rise 2026 and the Stack Overflow 2025 Developer Survey. Every figure links to its source.',
+  },
+  {
+    q: 'I’m a student with no experience. Will I score badly?',
+    a: 'Radar spots student resumes automatically. Projects and internships count toward experience, and you get student-specific tips like linking projects and listing relevant coursework.',
   },
   {
     q: 'What score should I aim for?',

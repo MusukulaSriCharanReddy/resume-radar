@@ -4,7 +4,7 @@
 
 **See your resume the way the job post does.**
 
-Paste a job description, drop in your resume, and get a match score, the skills and keywords you are missing,<br />and a ranked list of fixes. Free, open source, and private: everything runs in your browser.
+Built for students and new grads. Paste a job description, drop in your resume, and get a match score, the skills you are missing,<br />a ranked list of fixes, and a **reality check** on the skills that will matter over the next few years, backed by cited research.<br />Free, open source, and private: everything runs in your browser.
 
 [![CI](https://github.com/MusukulaSriCharanReddy/resume-radar/actions/workflows/ci.yml/badge.svg)](https://github.com/MusukulaSriCharanReddy/resume-radar/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-d7ff3e.svg)](LICENSE)
@@ -27,6 +27,9 @@ Most students send the same resume to every job and never hear back. Recruiters 
 - 🎯 **Job-specific.** Separates *required* skills from *nice to have*, and understands aliases (`k8s` is Kubernetes, `ReactJS` is React).
 - 🛠️ **Fixes, not just a number.** Every gap becomes a concrete, ranked fix, with rewrites for weak bullets.
 - 📄 **Reads PDF and DOCX.** Or just paste text.
+- 🎓 **Student mode.** Spots when you are still studying and gives credit for projects and internships, with fixes made for a first job.
+- 🧭 **Reality check.** Not just "does my resume match today", but "will I still be ready in a few years": field outlook from the U.S. Bureau of Labor Statistics and future skills from the World Economic Forum, NACE, Stack Overflow and LinkedIn, every claim linked to its source.
+- 🤖 **Optional AI coach.** Off by default. Bring your own Anthropic API key to get a personal 90-day plan; nothing is sent until you turn it on and agree.
 - 🔍 **Explainable.** Plain rules you can read in [`src/engine`](src/engine), not a black box.
 - ⚡ **Instant and offline.** A scan takes milliseconds.
 - 🧑‍💻 **Has a CLI too.** Score resumes from your terminal or in scripts.
@@ -90,6 +93,23 @@ The score is out of 100 and made of six signals. Each one maps to something you 
 
 > Resume Radar is an honest estimate, not a copy of any company's applicant tracking system. Never add a skill you cannot talk about in an interview.
 
+## Reality check (v2)
+
+A match score tells you how you look for this job **today**. The reality check looks ahead.
+
+1. **Field outlook.** Resume Radar works out the field from the job post (software, data, ML/AI, security, design, business or support) and shows its projected growth, median pay and how AI is changing it.
+2. **Future skills.** Eight skills that research says are growing fastest, such as AI literacy, checking AI output, data literacy and security. For each one you see whether your resume already shows it, why it matters (with a citation) and a first step you can take this week.
+3. **Readiness.** A second score for future skills, so you can see whether you are *future ready*, *strong today*, *building* or *early*.
+4. **AI coach (opt-in).** If you want a deeper, personal read, you can send your resume to Anthropic's Claude API with **your own key**. It returns an honest verdict, gaps, a 90-day plan, project ideas and bullet rewrites, grounded in the same cited data. Email and phone are removed first by default, and the key stays in your browser.
+
+All figures live in [`src/data/outlook.ts`](src/data/outlook.ts) with the source and the date we checked it. See **[docs/SOURCES.md](docs/SOURCES.md)** for the full list and how to update it.
+
+> The outlook data is U.S.-based (BLS) plus global surveys (WEF, Stack Overflow, LinkedIn). Help adding other countries is very welcome.
+
+<div align="center">
+<img src="docs/reality.png" alt="Reality check with field outlook and future skills" width="900" />
+</div>
+
 ## Tech stack
 
 | Area | Tools |
@@ -99,18 +119,19 @@ The score is out of 100 and made of six signals. Each one maps to something you 
 | Graphics | Hand-written WebGL halftone shader, Canvas reactive grid and dot-matrix ticker, SVG radar chart |
 | Files | [pdf.js](https://mozilla.github.io/pdf.js/) for PDF, [mammoth](https://github.com/mwilliamson/mammoth.js) for DOCX, both loaded on demand |
 | Fonts | [Space Grotesk](https://fontsource.org/fonts/space-grotesk) and [JetBrains Mono](https://fontsource.org/fonts/jetbrains-mono) via Fontsource, self-hosted |
+| AI (opt-in) | [Anthropic TypeScript SDK](https://github.com/anthropics/anthropic-sdk-typescript), called from your browser with your own key |
 | Tests | [Vitest](https://vitest.dev) |
 
 ## Project structure
 
 ```
 src/
-  engine/        Scoring engine: pure TypeScript, no DOM, no network
+  engine/        Scoring engine and reality check: pure TypeScript, no DOM, no network
   components/    UI building blocks (PillNav, HalftoneShader, LabelCursor, CoverflowJobs,
                  StackingCards, MetroLine, ScriptedChat, ReactiveGrid, DotMatrixTicker, charts)
-  sections/      Analyzer form and Results
-  data/          Sample jobs, sample resume, page copy
-  lib/           PDF / DOCX reading and report export
+  sections/      Analyzer form, Results and Reality check
+  data/          Sample jobs, sample resume, page copy, cited outlook data (outlook.ts)
+  lib/           PDF / DOCX reading, report export, opt-in AI client
 tests/           Engine tests
 cli/             Command-line interface
 examples/        Sample inputs for the CLI
@@ -125,7 +146,9 @@ Ideas we would love help with. Comment on an issue or open one to claim it.
 - [ ] More skill packs: finance, healthcare, marketing, mechanical and civil engineering
 - [ ] Translations of the interface
 - [ ] Job post import from a pasted URL (opt-in)
-- [ ] Optional, opt-in AI rewrite suggestions using your own API key
+- [x] Optional, opt-in AI coach using your own API key (v2)
+- [ ] Outlook data for more countries (India, UK, EU, Canada and others)
+- [ ] A yearly refresh of the cited sources
 - [ ] Browser extension that scores the job post you are viewing
 - [ ] Dark and light themes
 
@@ -137,7 +160,9 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before taking part. To rep
 
 ## Privacy
 
-Resume Radar has no backend. Files are parsed in your browser tab, and your last inputs are saved only in your browser's local storage so a refresh does not wipe them. Clear them any time by emptying the text boxes. Contributions that send user data anywhere will not be accepted.
+Resume Radar has no backend. Files are parsed in your browser tab, and your last inputs are saved only in your browser's local storage so a refresh does not wipe them. Clear them any time by emptying the text boxes.
+
+The AI coach is the only feature that sends anything over the network, and only when you turn it on, enter your own key and tick the consent box. Your resume and the job post then go straight from your browser to Anthropic's API, never to us. The key is kept for this tab only unless you tick "Remember". Contributions that send user data anywhere else, or without clear opt-in, will not be accepted.
 
 ## License
 

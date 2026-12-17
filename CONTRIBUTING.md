@@ -8,6 +8,7 @@ First off, thank you! Resume Radar is built by and for students and early-career
 | --- | --- |
 | 10 minutes | Add a missing skill or alias to [`src/engine/skills.ts`](src/engine/skills.ts) |
 | 30 minutes | Add a weak phrase, action verb or buzzword to [`src/engine/lexicon.ts`](src/engine/lexicon.ts) |
+| 30 minutes | Refresh a statistic or add a cited source in [`src/data/outlook.ts`](src/data/outlook.ts) (see [docs/SOURCES.md](docs/SOURCES.md)) |
 | An afternoon | Pick a [`good first issue`](https://github.com/MusukulaSriCharanReddy/resume-radar/labels/good%20first%20issue) |
 | A weekend | Improve the scoring, add a new check, or build a UI feature from the roadmap in the README |
 
@@ -103,7 +104,11 @@ docs: explain keyword scoring
 
 ## Privacy rule
 
-Resume Radar must never send resume or job text anywhere. Pull requests that add analytics, tracking or network calls with user data will not be merged. Optional features that call an external service must be clearly opt-in and explained in the UI.
+Resume Radar must never send resume or job text anywhere without the user's clear opt-in. Pull requests that add analytics, tracking or network calls with user data will not be merged. Optional features that call an external service, like the AI coach, must be off by default, explained in the UI, and use the user's own key.
+
+## Data rule
+
+Every number or claim about the job market must come from a source in [`src/data/outlook.ts`](src/data/outlook.ts). No made-up or uncited statistics, in the app or in the AI coach's instructions. See [docs/SOURCES.md](docs/SOURCES.md).
 
 ## Code of conduct
 
