@@ -7,7 +7,7 @@
  * Plain text or Markdown input. For PDFs, use the web app (or paste the text).
  */
 import { readFileSync } from 'node:fs';
-import { analyze } from '../src/engine/index.ts';
+import { analyze, realityCheck } from '../src/engine/index.ts';
 
 const args = process.argv.slice(2);
 const json = args.includes('--json');
@@ -18,11 +18,22 @@ if (files.length !== 2 || args.includes('--help')) {
   process.exit(files.length === 2 ? 0 : 1);
 }
 
-const [resume, job] = files.map((f) => readFileSync(f, 'utf8'));
+const [resume, job] = files.map((f) => {
+  try {
+    const text = readFileSync(f, 'utf8');
+    if (!text.trim()) throw new Error('the file is empty');
+    return text;
+  } catch (err) {
+    const reason = (err as NodeJS.ErrnoException).code === 'ENOENT' ? 'file not found' : (err as Error).message;
+    console.error(`Could not read ${f}: ${reason}`);
+    process.exit(1);
+  }
+});
 const r = analyze(resume, job);
+const rc = realityCheck(resume, job, r.score);
 
 if (json) {
-  console.log(JSON.stringify(r, null, 2));
+  console.log(JSON.stringify({ ...r, realityCheck: rc }, null, 2));
   process.exit(0);
 }
 
@@ -48,4 +59,15 @@ for (const s of r.suggestions) {
   if (ex.length && ex.every((e) => e.split(' ').length <= 3)) console.log(`        → ${ex.join(', ')}`);
   else for (const e of ex) console.log(`        → ${e}`);
 }
+
+console.log(`\n  ${bold('REALITY CHECK')}  future skills ${colorFor(rc.readiness)(bold(`${rc.readiness}/100`))}  ${dim(rc.role?.name ?? 'role not recognised')}`);
+console.log(`  ${rc.headline}`);
+if (rc.role?.growth) console.log(dim(`  ${rc.role.growth.label}: +${rc.role.growth.percent}% projected jobs ${rc.role.growth.period} (BLS)`));
+for (const f of rc.futureSkills) {
+  const mark = f.shownBy.length ? green('✓') : yellow('○');
+  console.log(`  ${mark} ${f.skill.name}${f.priority ? dim(' (key for this field)') : ''}`);
+  if (!f.shownBy.length) console.log(dim(`      start: ${f.skill.firstStep}`));
+}
+console.log(dim(`\n  Sources: ${rc.sources.map((s) => `${s.title} (${s.year})`).join("; ")}`));
+if (r.student.isStudent) console.log(dim(`  Student mode on (${r.student.signals.join(', ')})`));
 console.log('');

@@ -167,7 +167,13 @@ export function extractKeywords(jd: string, skillNames: Array<{ name: string }>,
 export function requiredYears(jd: string): number | null {
   const re = /(\d{1,2})\s*\+?\s*(?:-|to)?\s*(?:\d{1,2}\s*)?\+?\s*(?:years?|yrs)\b[^.\n]{0,60}?(experience|exp\b|working|professional|industry|building|developing)/gi;
   const found: number[] = [];
-  for (const m of cleanText(jd).matchAll(re)) {
+  const text = cleanText(jd);
+  for (const m of text.matchAll(re)) {
+    const n = Number(m[1]);
+    if (n > 0 && n < 30) found.push(n);
+  }
+  // "5+ years" on its own is still a clear requirement.
+  for (const m of text.matchAll(/\b(\d{1,2})\s*\+\s*(?:years?|yrs)\b/gi)) {
     const n = Number(m[1]);
     if (n > 0 && n < 30) found.push(n);
   }
@@ -335,6 +341,53 @@ const list = (items: string[], max = 6) =>
 export interface AnalyzeOptions {
   /** Pin "today" for date math. Useful in tests. */
   now?: Date;
+  /** Force student mode on or off. Left out, it is detected from the resume. */
+  student?: boolean;
+}
+
+/* ------------------------------------------------------------------ */
+/* Student detection                                                   */
+/* ------------------------------------------------------------------ */
+
+export interface StudentSignals {
+  isStudent: boolean;
+  /** Why we think so, in plain words. */
+  signals: string[];
+  hasInternship: boolean;
+  hasProjectLinks: boolean;
+  hasCoursework: boolean;
+  hasGpa: boolean;
+  hasActivities: boolean;
+}
+
+export function detectStudent(resume: string, sections: SectionKey[], now = new Date()): StudentSignals {
+  const text = cleanText(resume);
+  const signals: string[] = [];
+  const year = now.getFullYear();
+  if (/\b(expected|anticipated)\b[^\n]{0,25}\b(19|20)\d{2}\b/i.test(text)) signals.push('expected graduation date');
+  if (/\b(currently pursuing|pursuing (a|an|my)?\s*(b|m|bachelor|master|degree)|undergraduate|candidate for|class of (19|20)\d{2}|final[- ]year|sophomore|junior year|senior year|freshman)\b/i.test(text))
+    signals.push('studying now');
+  const gradYears = [...text.matchAll(/\b(?:19|20)\d{2}\s*(?:-|to)\s*((?:19|20)\d{2})\b/g)].map((m) => Number(m[1]));
+  if (sections.includes('education') && gradYears.some((y) => y >= year)) signals.push('graduation year ahead');
+  const hasGpa = /\b(c?gpa|grade point average|cgpa)\b/i.test(text);
+  const hasCoursework = /\b(relevant\s+)?coursework\b|\bcourses?:/i.test(text);
+  const hasInternship = /\bintern(ship)?s?\b|\bco-?op\b/i.test(text);
+  const hasProjectLinks = /(github\.com\/[\w-]+\/[\w.-]+|https?:\/\/|\b[\w-]+\.(dev|app|io|vercel\.app|netlify\.app|github\.io)\b)/i.test(text);
+  const hasActivities =
+    sections.includes('leadership') ||
+    sections.includes('achievements') ||
+    /\b(hackathon|club|society|chapter|volunteer|competition|olympiad|ctf)\b/i.test(text);
+  if (hasCoursework) signals.push('coursework listed');
+  if (hasGpa && signals.length) signals.push('GPA listed');
+  return {
+    isStudent: signals.filter((s) => s !== 'GPA listed').length >= 1,
+    signals,
+    hasInternship,
+    hasProjectLinks,
+    hasCoursework,
+    hasGpa,
+    hasActivities,
+  };
 }
 
 /**
@@ -347,6 +400,8 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
   const resume = cleanText(resumeInput);
   const jd = cleanText(jdInput);
   const { lines, sections } = parseResume(resume);
+  const detected = detectStudent(resume, sections, opts.now);
+  const student: StudentSignals = { ...detected, isStudent: opts.student ?? detected.isStudent };
 
   // ---- Skills ------------------------------------------------------
   const outsideSkills = lines
@@ -373,8 +428,12 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     ...k,
     found: k.term.split(' ').every((w) => resumeStems.has(stem(w))),
   }));
-  const kwRatio = keywords.length ? keywords.filter((k) => k.found).length / keywords.length : 1;
-  const skillRatio = totalWeight > 0 ? gotWeight / totalWeight : kwRatio;
+  // When the post gives us nothing to match on one side, borrow the other side's ratio.
+  // When it gives us nothing at all, award nothing rather than free points.
+  const rawSkill = totalWeight > 0 ? gotWeight / totalWeight : null;
+  const rawKw = keywords.length ? keywords.filter((k) => k.found).length / keywords.length : null;
+  const kwRatio = rawKw ?? rawSkill ?? 0;
+  const skillRatio = rawSkill ?? rawKw ?? 0;
 
   // ---- Bullets -----------------------------------------------------
   const bullets = pickBullets(lines).map(reviewBullet);
@@ -409,7 +468,9 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     max: 35,
     note: skills.length
       ? `${skills.filter((s) => s.resumeCount > 0).length} of ${skills.length} skills from the job found`
-      : 'No known skills detected in the job post, so this follows keyword match',
+      : keywords.length
+        ? 'No known skills detected in the job post, so this follows keyword match'
+        : 'No skills or key terms found in the job post',
   });
 
   areas.push({
@@ -417,7 +478,9 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     label: 'Keyword coverage',
     score: round1(25 * kwRatio),
     max: 25,
-    note: `${keywords.filter((k) => k.found).length} of ${keywords.length} key terms covered`,
+    note: keywords.length
+      ? `${keywords.filter((k) => k.found).length} of ${keywords.length} key terms covered`
+      : 'No key terms found in the job post. Paste the full description for a better read',
   });
 
   let impactPts = 0;
@@ -465,13 +528,22 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     note: `${resumeWords} words`,
   });
 
-  const expPts = reqYears === null ? 5 : 5 * Math.min(1, years / reqYears);
+  // Students: internships and real projects stand in for years when the post
+  // asks for little experience.
+  const studentCredit = student.isStudent && (student.hasInternship || sections.includes('projects')) ? 1 : 0;
+  const effectiveYears = reqYears !== null && reqYears <= 2 ? Math.max(years, studentCredit * reqYears) : years;
+  const expPts = reqYears === null ? 5 : 5 * Math.min(1, effectiveYears / reqYears);
   areas.push({
     area: 'experience',
     label: 'Experience',
     score: round1(expPts),
     max: 5,
-    note: reqYears === null ? 'No minimum years stated' : `Asks for ${reqYears}+ years, found about ${years}`,
+    note:
+      reqYears === null
+        ? 'No minimum years stated'
+        : effectiveYears > years
+          ? `Asks for ${reqYears}+ years; your internships and projects count as a student`
+          : `Asks for ${reqYears}+ years, found about ${years}`,
   });
 
   const score = Math.max(0, Math.min(100, Math.round(areas.reduce((a, s) => a + s.score, 0))));
@@ -577,7 +649,7 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
       examples: list(listedOnly.map((s) => s.name)),
     });
   }
-  if (reqYears !== null && years < reqYears) {
+  if (reqYears !== null && effectiveYears < reqYears) {
     suggestions.push({
       id: 'experience-gap',
       severity: years < reqYears / 2 ? 'medium' : 'low',
@@ -706,6 +778,57 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     });
   }
 
+  if (student.isStudent) {
+    if (!sections.includes('projects')) {
+      suggestions.push({
+        id: 'student-projects',
+        severity: 'high',
+        area: 'structure',
+        title: 'Add a Projects section',
+        detail:
+          'As a student, projects are your proof. Pick 2 or 3 that use skills from this job, and give each one a line on what you built, the tools, and a result.',
+      });
+    }
+    if (!student.hasInternship) {
+      suggestions.push({
+        id: 'student-internship',
+        severity: 'medium',
+        area: 'experience',
+        title: 'Show any internship-style experience',
+        detail:
+          'Employers say that between two equal candidates they overwhelmingly pick the one with an internship (NACE Job Outlook 2026). No internship yet? Research assistant roles, freelance work, open source and campus jobs count. List them under Experience.',
+      });
+    }
+    if (sections.includes('projects') && !student.hasProjectLinks) {
+      suggestions.push({
+        id: 'student-links',
+        severity: 'low',
+        area: 'structure',
+        title: 'Link your projects',
+        detail: 'Add a GitHub repo or live demo link next to each project so a recruiter can check your work in one click.',
+      });
+    }
+    if (!student.hasCoursework) {
+      suggestions.push({
+        id: 'student-coursework',
+        severity: 'low',
+        area: 'keywords',
+        title: 'List 3 to 5 relevant courses',
+        detail: 'A "Relevant coursework" line under Education is an easy, honest place to match words from the job post.',
+      });
+    }
+    if (!student.hasActivities) {
+      suggestions.push({
+        id: 'student-activities',
+        severity: 'low',
+        area: 'structure',
+        title: 'Add activities that show teamwork',
+        detail:
+          'Clubs, hackathons, volunteering or competitions show teamwork and problem solving, which employers rank as the top skills on student resumes (NACE Job Outlook 2026).',
+      });
+    }
+  }
+
   const order = { high: 0, medium: 1, low: 2 } as const;
   suggestions.sort((a, b) => order[a.severity] - order[b.severity]);
 
@@ -721,6 +844,7 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     bullets,
     sections,
     suggestions,
+    student,
     stats: {
       resumeWords,
       jdWords: wordCount(jd),
