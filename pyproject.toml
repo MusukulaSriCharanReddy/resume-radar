@@ -1,0 +1,51 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resume-radar"
+version = "2.0.0"
+description = "Score your resume against any job description and get concrete fixes. Built for students."
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Musukula Sri Charan Reddy" }]
+requires-python = ">=3.10"
+keywords = ["resume", "ats", "job-search", "students", "career", "streamlit"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Intended Audience :: Education",
+  "Topic :: Office/Business",
+]
+dependencies = [
+  "pypdf>=5",
+  "python-docx>=1.1",
+]
+
+[project.optional-dependencies]
+app = ["streamlit>=1.50", "anthropic>=2.20"]
+dev = ["pytest>=8", "ruff>=0.15", "streamlit>=1.50", "anthropic>=2.20"]
+
+[project.scripts]
+resume-radar = "resume_radar.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/MusukulaSriCharanReddy/resume-radar"
+Issues = "https://github.com/MusukulaSriCharanReddy/resume-radar/issues"
+
+[tool.setuptools.packages.find]
+include = ["resume_radar*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+ignore = ["E501", "SIM905"]  # long strings in data files are fine; word lists read better as text
+
+[tool.setuptools.package-data]
+resume_radar = ["web/*.css"]
