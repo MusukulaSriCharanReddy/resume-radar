@@ -3,6 +3,9 @@ import { analyze, extractSkills, extractKeywords, requiredYears, reviewBullet, p
 import { pastTense } from '../src/engine/analyze.ts';
 import { countTerm } from '../src/engine/text.ts';
 import { SAMPLE_JOBS, SAMPLE_RESUME } from '../src/data/samples.ts';
+import { realityCheck, detectRole, detectStudent, parseResume as parse2 } from '../src/engine/index.ts';
+import { FUTURE_SKILLS, ROLE_OUTLOOKS, SOURCES } from '../src/data/outlook.ts';
+import { runAiReality, redactContact } from '../src/lib/aiReality.ts';
 
 const NOW = new Date('2026-12-17');
 
@@ -137,9 +140,6 @@ describe('analyze', () => {
   });
 });
 
-import { realityCheck, detectRole, detectStudent, parseResume as parse2 } from '../src/engine/index.ts';
-import { FUTURE_SKILLS, ROLE_OUTLOOKS, SOURCES } from '../src/data/outlook.ts';
-import { runAiReality, redactContact } from '../src/lib/aiReality.ts';
 
 describe('outlook data', () => {
   it('cites a known source for every fact', () => {
@@ -260,5 +260,23 @@ describe('AI reality check (opt-in)', () => {
     expect(sent).toContain('[email]');
     expect(`${seen!.headers.get('x-api-key')} ${seen!.headers.get('authorization')}`).toContain('sk-ant-test');
     expect(seen!.headers.get('anthropic-dangerous-direct-browser-access')).toBe('true');
+  });
+});
+
+describe('edge cases', () => {
+  it('gives no free points when the job post has nothing to match', () => {
+    const r = analyze('Jane Doe\nPython developer', 'Hello there, thanks for reading this note today.');
+    expect(r.areas.find((a) => a.area === 'skills')!.score).toBe(0);
+    expect(r.areas.find((a) => a.area === 'keywords')!.score).toBe(0);
+    expect(r.score).toBeLessThan(40);
+  });
+
+  it('reads a bare "5+ years" as a requirement', () => {
+    expect(requiredYears('Senior Engineer\nRequired: C++, 5+ years')).toBe(5);
+  });
+
+  it('knows .NET without matching ASP.NET twice', () => {
+    expect(extractSkills('We use .NET and C# daily').map((s) => s.name)).toContain('.NET');
+    expect(extractSkills('Build APIs in ASP.NET Core').map((s) => s.name)).toContain('.NET');
   });
 });

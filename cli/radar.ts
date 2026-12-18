@@ -18,7 +18,17 @@ if (files.length !== 2 || args.includes('--help')) {
   process.exit(files.length === 2 ? 0 : 1);
 }
 
-const [resume, job] = files.map((f) => readFileSync(f, 'utf8'));
+const [resume, job] = files.map((f) => {
+  try {
+    const text = readFileSync(f, 'utf8');
+    if (!text.trim()) throw new Error('the file is empty');
+    return text;
+  } catch (err) {
+    const reason = (err as NodeJS.ErrnoException).code === 'ENOENT' ? 'file not found' : (err as Error).message;
+    console.error(`Could not read ${f}: ${reason}`);
+    process.exit(1);
+  }
+});
 const r = analyze(resume, job);
 const rc = realityCheck(resume, job, r.score);
 

@@ -167,7 +167,13 @@ export function extractKeywords(jd: string, skillNames: Array<{ name: string }>,
 export function requiredYears(jd: string): number | null {
   const re = /(\d{1,2})\s*\+?\s*(?:-|to)?\s*(?:\d{1,2}\s*)?\+?\s*(?:years?|yrs)\b[^.\n]{0,60}?(experience|exp\b|working|professional|industry|building|developing)/gi;
   const found: number[] = [];
-  for (const m of cleanText(jd).matchAll(re)) {
+  const text = cleanText(jd);
+  for (const m of text.matchAll(re)) {
+    const n = Number(m[1]);
+    if (n > 0 && n < 30) found.push(n);
+  }
+  // "5+ years" on its own is still a clear requirement.
+  for (const m of text.matchAll(/\b(\d{1,2})\s*\+\s*(?:years?|yrs)\b/gi)) {
     const n = Number(m[1]);
     if (n > 0 && n < 30) found.push(n);
   }
@@ -422,8 +428,12 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     ...k,
     found: k.term.split(' ').every((w) => resumeStems.has(stem(w))),
   }));
-  const kwRatio = keywords.length ? keywords.filter((k) => k.found).length / keywords.length : 1;
-  const skillRatio = totalWeight > 0 ? gotWeight / totalWeight : kwRatio;
+  // When the post gives us nothing to match on one side, borrow the other side's ratio.
+  // When it gives us nothing at all, award nothing rather than free points.
+  const rawSkill = totalWeight > 0 ? gotWeight / totalWeight : null;
+  const rawKw = keywords.length ? keywords.filter((k) => k.found).length / keywords.length : null;
+  const kwRatio = rawKw ?? rawSkill ?? 0;
+  const skillRatio = rawSkill ?? rawKw ?? 0;
 
   // ---- Bullets -----------------------------------------------------
   const bullets = pickBullets(lines).map(reviewBullet);
@@ -458,7 +468,9 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     max: 35,
     note: skills.length
       ? `${skills.filter((s) => s.resumeCount > 0).length} of ${skills.length} skills from the job found`
-      : 'No known skills detected in the job post, so this follows keyword match',
+      : keywords.length
+        ? 'No known skills detected in the job post, so this follows keyword match'
+        : 'No skills or key terms found in the job post',
   });
 
   areas.push({
@@ -466,7 +478,9 @@ export function analyze(resumeInput: string, jdInput: string, opts: AnalyzeOptio
     label: 'Keyword coverage',
     score: round1(25 * kwRatio),
     max: 25,
-    note: `${keywords.filter((k) => k.found).length} of ${keywords.length} key terms covered`,
+    note: keywords.length
+      ? `${keywords.filter((k) => k.found).length} of ${keywords.length} key terms covered`
+      : 'No key terms found in the job post. Paste the full description for a better read',
   });
 
   let impactPts = 0;

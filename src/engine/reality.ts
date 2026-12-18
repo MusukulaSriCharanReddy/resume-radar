@@ -90,8 +90,8 @@ export function realityCheck(resumeInput: string, jdInput: string, matchScore?: 
   const HEADLINES: Record<Quadrant, string> = {
     'future-ready': 'Ready now, and building the right skills for what’s next.',
     'strong-today': 'A good fit today, but thin on the skills this field is moving toward.',
-    building: 'Not a close match for this post yet, but you show skills that are rising.',
-    early: 'Early days: there is a gap for this post and for where the field is heading.',
+    building: 'Some gaps for this post today, but you already show skills that are rising.',
+    early: 'Early days: there are gaps for this post and for where the field is heading. The steps below show where to start.',
   };
   const summary =
     missingPriority.length === 0

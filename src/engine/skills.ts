@@ -71,6 +71,7 @@ export const SKILLS: SkillDef[] = [
   { name: 'Accessibility', category: 'frontend', aliases: ['a11y', 'wcag'] },
 
   // Backend
+  { name: '.NET', category: 'backend', aliases: ['dotnet', 'asp.net', 'asp.net core', '.net core'] },
   { name: 'Django', category: 'backend' },
   { name: 'Express', category: 'backend', aliases: ['express.js', 'expressjs'], caseSensitive: true },
   { name: 'FastAPI', category: 'backend' },
