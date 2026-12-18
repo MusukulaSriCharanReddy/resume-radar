@@ -1,6 +1,6 @@
 # Data sources and method
 
-Resume Radar's reality check only states facts it can point to. Every number shown in the app or sent to the optional AI coach comes from [`src/data/outlook.ts`](../src/data/outlook.ts), where each source has a link and the date we last checked it.
+Resume Radar's reality check only states facts it can point to. Every number shown in the app or sent to the optional AI coach comes from [`resume_radar/data/outlook.py`](../resume_radar/data/outlook.py), where each source has a link and the date we last checked it.
 
 ## Sources (checked 2026-12-17)
 
@@ -15,7 +15,7 @@ Resume Radar's reality check only states facts it can point to. Every number sho
 
 ## How the reality check works
 
-1. **Field.** `detectRole` in [`src/engine/reality.ts`](../src/engine/reality.ts) reads the job title and text and picks the closest field.
+1. **Field.** `detect_role` in [`resume_radar/engine/reality.py`](../resume_radar/engine/reality.py) reads the job title and text and picks the closest field.
 2. **Future skills.** Each future skill has a list of resume phrases that show it (`detect`). We look for them in your resume, and skills the field depends on most count double.
 3. **Readiness** is the weighted share of future skills your resume shows. Together with the match score it places you in one of four groups: future ready, strong today, building or early.
 4. **AI coach (opt-in).** The same data is placed in the model's instructions, and the model is told not to invent statistics or add skills you do not have.
@@ -29,7 +29,7 @@ Resume Radar's reality check only states facts it can point to. Every number sho
 ## Adding or refreshing a source
 
 1. Use a primary source: a government agency, a research body, or the original survey. Avoid blog posts that quote other sources.
-2. Add it to `SOURCES` in `outlook.ts` with `title`, `publisher`, `year`, `url` and the date you checked it in `checked`.
+2. Add it to `SOURCES` in `outlook.py` with `title`, `publisher`, `year`, `url` and the date you checked it in `checked`.
 3. Reference it by `id` in the `evidence` of a future skill or in a role outlook. Quote the fact in plain words and keep the number exactly as the source gives it.
-4. Run `npm test`. The tests check that every reference points to a real source and every link uses https.
+4. Run `pytest`. The tests check that every reference points to a real source and every link uses https.
 5. In your pull request, paste the sentence from the source that supports each new number.

@@ -1,0 +1,5 @@
+# Everything the web app needs. Streamlit Community Cloud installs this file.
+streamlit>=1.50
+anthropic>=2.20
+pypdf>=5
+python-docx>=1.1

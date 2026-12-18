@@ -1,0 +1,23 @@
+[theme]
+base = "dark"
+primaryColor = "#d7ff3e"
+backgroundColor = "#0b0d10"
+secondaryBackgroundColor = "#14181d"
+textColor = "#eef1f4"
+borderColor = "#262c33"
+baseRadius = "0.75rem"
+font = "'Space Grotesk':https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap, sans-serif"
+codeFont = "'JetBrains Mono':https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap, monospace"
+greenColor = "#5ef0b1"
+yellowColor = "#ffb547"
+redColor = "#ff6b6b"
+
+[server]
+# Resumes are only read in memory. Keep uploads small.
+maxUploadSize = 10
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"

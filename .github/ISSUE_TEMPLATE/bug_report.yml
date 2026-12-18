@@ -24,5 +24,5 @@ body:
   - type: input
     id: browser
     attributes:
-      label: Browser and OS
-      placeholder: Chrome 131 on Windows 11
+      label: Where you ran it
+      placeholder: Web app in Chrome 131 on Windows 11, or the CLI with Python 3.12
